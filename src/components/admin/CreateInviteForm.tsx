@@ -26,6 +26,8 @@ export function CreateInviteForm({ onCreate }: CreateInviteFormProps) {
         roleTitle,
         expiresInDays,
       });
+      // FUTURE: after create, call sendInviteEmailViaN8n(createdInvite) so n8n emails automatically.
+      // (Invite is still stored in Supabase; only the email hop is App → n8n.)
       setCandidateName('');
       setCandidateEmail('');
       setRoleTitle('');

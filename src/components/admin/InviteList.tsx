@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { buildInviteUrl } from '../../lib/invites';
+// FUTURE (n8n email — no Supabase mail):
+// import { sendInviteEmailViaN8n } from '../../lib/n8nInviteEmail';
 import type { Invite } from '../../types/invite';
 
 interface InviteListProps {
@@ -13,6 +15,8 @@ function statusClass(status: Invite['status']): string {
 
 export function InviteList({ invites, loading }: InviteListProps) {
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  // const [emailBusyToken, setEmailBusyToken] = useState<string | null>(null);
+  // const [emailError, setEmailError] = useState<string | null>(null);
 
   async function copyLink(token: string) {
     const url = buildInviteUrl(token);
@@ -21,6 +25,7 @@ export function InviteList({ invites, loading }: InviteListProps) {
     window.setTimeout(() => setCopiedToken((t) => (t === token ? null : t)), 2000);
   }
 
+  /** Current: opens the user's mail app (mailto). */
   function mailLink(invite: Invite) {
     const url = buildInviteUrl(invite.token);
     const subject = encodeURIComponent(`Your 365 Adventures interview — ${invite.role_title}`);
@@ -29,6 +34,25 @@ export function InviteList({ invites, loading }: InviteListProps) {
     );
     window.open(`mailto:${invite.candidate_email}?subject=${subject}&body=${body}`, '_blank');
   }
+
+  /*
+   * FUTURE: send via n8n webhook instead of mailto (Supabase not involved in email).
+   * 1. Uncomment sendInviteEmailViaN8n in n8nInviteEmail.ts
+   * 2. Set VITE_N8N_INVITE_EMAIL_WEBHOOK_URL (+ optional VITE_N8N_WEBHOOK_SECRET)
+   * 3. Uncomment import + this handler, wire the Email button to it
+   *
+  async function sendViaN8n(invite: Invite) {
+    setEmailError(null);
+    setEmailBusyToken(invite.token);
+    try {
+      await sendInviteEmailViaN8n(invite);
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : 'Failed to send email via n8n.');
+    } finally {
+      setEmailBusyToken(null);
+    }
+  }
+  */
 
   if (loading) {
     return (
@@ -64,6 +88,7 @@ export function InviteList({ invites, loading }: InviteListProps) {
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => copyLink(invite.token)}>
                     {copiedToken === invite.token ? 'Copied' : 'Copy link'}
                   </button>
+                  {/* Today: mailto. Later: onClick={() => void sendViaN8n(invite)} */}
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => mailLink(invite)}>
                     Email
                   </button>
