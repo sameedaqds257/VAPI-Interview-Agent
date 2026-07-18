@@ -96,13 +96,16 @@ export function useVapiInterview() {
     try {
       const params = new URLSearchParams(window.location.search);
       const email = params.get('email') ?? '';
+      const roleTitle = params.get('roleTitle') ?? '';
       await navigator.mediaDevices.getUserMedia({ audio: true });
       await vapiRef.current.start(getAssistantId(), {
         variableValues: {
           candidateEmail: email,
+          RoleTitle: roleTitle,
         },
         metadata: {
           candidateEmail: email,
+          RoleTitle: roleTitle,
         },
       });
     } catch (err) {
