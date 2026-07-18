@@ -1,22 +1,20 @@
 interface InterviewCompleteProps {
-  onDone?: () => void;
+  candidateName?: string;
 }
 
-export function InterviewComplete({ onDone }: InterviewCompleteProps) {
+export function InterviewComplete({ candidateName }: InterviewCompleteProps) {
   return (
-    <div className="card complete">
-      <div className="complete-icon">✓</div>
-      <h1>Interview Complete</h1>
-      <p className="subtitle">
-        Thank you for completing your interview. Your responses have been recorded and will be
-        reviewed by our team.
+    <section className="hero-panel complete">
+      <div className="complete-icon" aria-hidden="true">
+        ✓
+      </div>
+      <h1 className="hero-title">Interview complete</h1>
+      <p className="hero-lede">
+        {candidateName
+          ? `Thank you, ${candidateName}. Your conversation has been recorded and will be reviewed by our team.`
+          : 'Thank you for completing your interview. Your responses have been recorded and will be reviewed by our team.'}
       </p>
-      <p className="hint">You may now close this window.</p>
-      {onDone && (
-        <button className="btn btn-secondary" onClick={onDone}>
-          Start Over
-        </button>
-      )}
-    </div>
+      <p className="hint">You may close this window.</p>
+    </section>
   );
 }

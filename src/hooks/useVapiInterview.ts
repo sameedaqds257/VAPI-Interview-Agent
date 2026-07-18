@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { markInviteCompleted, markInviteStarted } from '../lib/invites';
 import { getAssistantId, getVapi } from '../lib/vapi';
+import type { Invite } from '../types/invite';
 
 export type InterviewStatus =
   | 'idle'
@@ -11,6 +13,13 @@ export type InterviewStatus =
 export interface LiveCaption {
   role: 'user' | 'assistant';
   text: string;
+}
+
+export interface InterviewContext {
+  token?: string;
+  candidateEmail?: string;
+  candidateName?: string;
+  roleTitle?: string;
 }
 
 interface TranscriptEvent {
@@ -27,12 +36,16 @@ function isTranscriptMessage(message: TranscriptEvent): boolean {
   );
 }
 
-export function useVapiInterview() {
+export function useVapiInterview(context: InterviewContext = {}) {
   const [status, setStatus] = useState<InterviewStatus>('idle');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [liveCaption, setLiveCaption] = useState<LiveCaption | null>(null);
   const [error, setError] = useState<string | null>(null);
   const vapiRef = useRef(getVapi());
+  const contextRef = useRef(context);
+  const completingRef = useRef(false);
+
+  contextRef.current = context;
 
   useEffect(() => {
     const vapi = vapiRef.current;
@@ -45,6 +58,14 @@ export function useVapiInterview() {
     const onCallEnd = () => {
       setStatus('complete');
       setIsSpeaking(false);
+
+      const token = contextRef.current.token;
+      if (token && !completingRef.current) {
+        completingRef.current = true;
+        void markInviteCompleted(token).catch(() => {
+          /* non-blocking — VAPI → n8n still receives results */
+        });
+      }
     };
 
     const onSpeechStart = () => setIsSpeaking(true);
@@ -56,9 +77,6 @@ export function useVapiInterview() {
       }
 
       const role = message.role === 'user' ? 'user' : 'assistant';
-
-      // Partial chunks stream in — replace the current line instead of stacking.
-      // Final transcript replaces the partial with the completed sentence.
       setLiveCaption({ role, text: message.transcript });
     };
 
@@ -92,20 +110,33 @@ export function useVapiInterview() {
     setError(null);
     setLiveCaption(null);
     setStatus('connecting');
+    completingRef.current = false;
 
     try {
       const params = new URLSearchParams(window.location.search);
-      const email = params.get('email') ?? '';
-      const roleTitle = params.get('roleTitle') ?? '';
+      const ctx = contextRef.current;
+      const email = ctx.candidateEmail ?? params.get('email') ?? '';
+      const roleTitle = ctx.roleTitle ?? params.get('roleTitle') ?? '';
+      const candidateName = ctx.candidateName ?? '';
+      const token = ctx.token ?? '';
+
+      if (token) {
+        await markInviteStarted(token);
+      }
+
       await navigator.mediaDevices.getUserMedia({ audio: true });
       await vapiRef.current.start(getAssistantId(), {
         variableValues: {
           candidateEmail: email,
+          candidateName,
           RoleTitle: roleTitle,
+          inviteToken: token,
         },
         metadata: {
           candidateEmail: email,
+          candidateName,
           RoleTitle: roleTitle,
+          inviteToken: token,
         },
       });
     } catch (err) {
@@ -132,6 +163,7 @@ export function useVapiInterview() {
     setLiveCaption(null);
     setError(null);
     setIsSpeaking(false);
+    completingRef.current = false;
   }, []);
 
   return {
@@ -142,5 +174,14 @@ export function useVapiInterview() {
     startInterview,
     endInterview,
     reset,
+  };
+}
+
+export function inviteToContext(invite: Invite): InterviewContext {
+  return {
+    token: invite.token,
+    candidateEmail: invite.candidate_email,
+    candidateName: invite.candidate_name,
+    roleTitle: invite.role_title,
   };
 }

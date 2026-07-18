@@ -1,28 +1,37 @@
 interface InterviewLandingProps {
   onStart: () => void;
   isLoading: boolean;
+  candidateName?: string;
+  roleTitle?: string;
 }
 
-export function InterviewLanding({ onStart, isLoading }: InterviewLandingProps) {
+export function InterviewLanding({
+  onStart,
+  isLoading,
+  candidateName,
+  roleTitle,
+}: InterviewLandingProps) {
+  const greeting = candidateName ? `Welcome, ${candidateName}` : 'Welcome to your interview';
+
   return (
-    <div className="card landing">
-      <div className="badge">Voice Interview</div>
-      <h1>Welcome to Your Interview</h1>
-      <p className="subtitle">
-        You will speak with our AI interviewer. The conversation works like a phone call in your
-        browser.
+    <section className="hero-panel landing">
+      <p className="eyebrow">365 Adventures · Voice Interview</p>
+      <h1 className="hero-title">{greeting}</h1>
+      <p className="hero-lede">
+        {roleTitle
+          ? `You’re interviewing for ${roleTitle}. This is a live voice conversation in your browser — like a call.`
+          : 'This is a live voice conversation in your browser. Find a quiet space and allow microphone access when prompted.'}
       </p>
 
-      <ul className="instructions">
-        <li>Find a quiet place with a stable internet connection</li>
-        <li>Use headphones if possible to reduce echo</li>
-        <li>Allow microphone access when prompted</li>
-        <li>Speak clearly and take your time answering each question</li>
+      <ul className="prep-list">
+        <li>Quiet place, stable connection</li>
+        <li>Headphones help reduce echo</li>
+        <li>Speak clearly — take your time</li>
       </ul>
 
       <button className="btn btn-primary" onClick={onStart} disabled={isLoading}>
-        {isLoading ? 'Connecting…' : 'Begin Interview'}
+        {isLoading ? 'connecting…' : 'begin interview'}
       </button>
-    </div>
+    </section>
   );
 }
